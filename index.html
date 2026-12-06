@@ -1,0 +1,655 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SOX 半導體 25 大成分股即時追蹤</title>
+<style>
+  :root {
+    --bg: #0b1220; --card: #121b2e; --card2: #0e1626; --border: #22304a;
+    --text: #e6edf7; --muted: #8fa0ba; --accent: #4da3ff;
+    --up: #22c55e; --down: #ef4444; --warn: #f59e0b;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--text); font-family: -apple-system, BlinkMacSystemFont, "PingFang TC", "Microsoft JhengHei", "Segoe UI", Roboto, sans-serif; font-size: 14px; }
+  .wrap { max-width: 1280px; margin: 0 auto; padding: 20px 16px 60px; }
+  header { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+  h1 { font-size: 21px; font-weight: 700; }
+  h1 .sub { display: block; font-size: 12px; font-weight: 400; color: var(--muted); margin-top: 4px; }
+  .controls { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  select, button { background: var(--card); color: var(--text); border: 1px solid var(--border); border-radius: 8px; padding: 7px 12px; font-size: 13px; cursor: pointer; }
+  button:hover, select:hover { border-color: var(--accent); }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #04101f; font-weight: 600; }
+  .countdown { color: var(--muted); font-size: 12px; min-width: 90px; text-align: right; }
+  .banner { display: none; background: #3b2a10; border: 1px solid var(--warn); color: #ffd591; padding: 10px 14px; border-radius: 10px; margin-bottom: 12px; font-size: 13px; }
+  .banner.error { background: #3a1518; border-color: var(--down); color: #ffb4b4; }
+  .summary { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 14px; }
+  .chip { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 10px 16px; min-width: 130px; }
+  .chip .k { font-size: 11px; color: var(--muted); margin-bottom: 3px; }
+  .chip .v { font-size: 17px; font-weight: 700; }
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; overflow: hidden; margin-bottom: 18px; }
+  .table-scroll { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; min-width: 980px; }
+  th, td { padding: 9px 12px; text-align: right; white-space: nowrap; }
+  th { position: sticky; top: 0; background: var(--card2); color: var(--muted); font-size: 12px; font-weight: 600; cursor: pointer; user-select: none; border-bottom: 1px solid var(--border); }
+  th:hover { color: var(--accent); }
+  th.l, td.l { text-align: left; }
+  tbody tr { border-bottom: 1px solid #1a2438; cursor: pointer; transition: background .15s; }
+  tbody tr:hover { background: #182338; }
+  tbody tr.selected { background: #16283f; box-shadow: inset 3px 0 0 var(--accent); }
+  .ticker { font-weight: 700; color: var(--accent); }
+  .cname { color: var(--muted); font-size: 12px; max-width: 230px; overflow: hidden; text-overflow: ellipsis; }
+  .up { color: var(--up); } .down { color: var(--down); } .flat { color: var(--muted); }
+  .neg-pe { color: var(--warn); }
+  .gauge { width: 110px; height: 6px; background: #223049; border-radius: 3px; position: relative; display: inline-block; vertical-align: middle; }
+  .gauge .fill { height: 100%; border-radius: 3px; background: linear-gradient(90deg, var(--down), var(--warn), var(--up)); opacity: .35; }
+  .gauge .dot { position: absolute; top: -3px; width: 12px; height: 12px; border-radius: 50%; background: var(--text); border: 2px solid var(--bg); transform: translateX(-50%); }
+  .gauge-labels { font-size: 10px; color: var(--muted); display: flex; justify-content: space-between; width: 110px; margin-top: 2px; }
+  @keyframes flashUp { 0% { background: rgba(34,197,94,.28); } 100% { background: transparent; } }
+  @keyframes flashDown { 0% { background: rgba(239,68,68,.28); } 100% { background: transparent; } }
+  td.flash-up { animation: flashUp 1.2s ease-out; }
+  td.flash-down { animation: flashDown 1.2s ease-out; }
+  /* chart panel */
+  .panel-head { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; padding: 14px 16px 0; }
+  .panel-title { font-size: 16px; font-weight: 700; }
+  .panel-title .px { margin-left: 10px; font-size: 14px; font-weight: 400; color: var(--muted); }
+  .range-btns { display: flex; gap: 6px; flex-wrap: wrap; }
+  .range-btns button { padding: 5px 11px; font-size: 12px; border-radius: 7px; }
+  .range-btns button.active { background: var(--accent); border-color: var(--accent); color: #04101f; font-weight: 600; }
+  .tabs { display: flex; gap: 6px; padding: 12px 16px 0; }
+  .tabs button { border-radius: 8px 8px 0 0; border-bottom: none; }
+  .tabs button.active { background: var(--card2); color: var(--accent); font-weight: 600; }
+  .chart-box { position: relative; padding: 10px 16px 16px; background: var(--card2); margin: 0 16px 16px; border: 1px solid var(--border); border-radius: 10px; }
+  canvas { width: 100%; height: 340px; display: block; cursor: crosshair; }
+  .tooltip { position: absolute; pointer-events: none; background: rgba(10,16,28,.95); border: 1px solid var(--border); border-radius: 8px; padding: 8px 11px; font-size: 12px; line-height: 1.55; display: none; z-index: 5; white-space: nowrap; }
+  .stats { display: flex; gap: 18px; flex-wrap: wrap; padding: 10px 16px 0; font-size: 12px; color: var(--muted); }
+  .stats b { color: var(--text); font-weight: 600; }
+  .cmp-add { display: flex; gap: 8px; align-items: center; padding: 12px 16px 0; flex-wrap: wrap; }
+  .cmp-chips { display: flex; gap: 6px; flex-wrap: wrap; padding: 10px 16px 0; }
+  .cmp-chip { display: inline-flex; align-items: center; gap: 6px; background: var(--card2); border: 1px solid var(--border); border-radius: 20px; padding: 4px 10px; font-size: 12px; }
+  .cmp-chip .sw { width: 10px; height: 10px; border-radius: 50%; }
+  .cmp-chip button { background: none; border: none; color: var(--muted); padding: 0 2px; font-size: 14px; }
+  .cmp-chip button:hover { color: var(--down); }
+  footer { color: var(--muted); font-size: 11.5px; line-height: 1.7; margin-top: 8px; }
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>SOX 半導體 25 大成分股即時追蹤
+      <span class="sub">PHLX Semiconductor Index 前 25 大持股（SOXX ETF）· 清單來自 PHLX_SOX_Constituents.pdf</span>
+    </h1>
+    <div class="controls">
+      <span class="countdown" id="countdown">載入中…</span>
+      <select id="interval" title="自動更新間隔">
+        <option value="20">每 20 秒</option>
+        <option value="30" selected>每 30 秒</option>
+        <option value="60">每 1 分鐘</option>
+        <option value="120">每 2 分鐘</option>
+        <option value="300">每 5 分鐘</option>
+      </select>
+      <button class="primary" id="btnRefresh">立即更新</button>
+    </div>
+  </header>
+
+  <div class="banner" id="banner"></div>
+
+  <div class="summary" id="summary"></div>
+
+  <div class="card">
+    <div class="table-scroll">
+      <table id="tbl">
+        <thead>
+          <tr>
+            <th data-k="rank">#</th>
+            <th data-k="ticker" class="l">代號</th>
+            <th data-k="name" class="l">公司</th>
+            <th data-k="price">股價 (USD)</th>
+            <th data-k="change">漲跌</th>
+            <th data-k="changePct">漲跌 %</th>
+            <th data-k="pe">PE (TTM)</th>
+            <th data-k="forwardPe">遠期 PE</th>
+            <th data-k="marketCap">市值</th>
+            <th class="l">52 週位置</th>
+            <th data-k="volume">成交量</th>
+            <th data-k="weight">權重 %</th>
+          </tr>
+        </thead>
+        <tbody id="tbody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="card" id="chartPanel">
+    <div class="tabs">
+      <button id="tabSingle" class="active">單股走勢</button>
+      <button id="tabCompare">多股對比</button>
+    </div>
+
+    <div id="singleView">
+      <div class="panel-head">
+        <div class="panel-title" id="chartTitle">請點擊上方表格中的股票</div>
+        <div class="range-btns" id="rangeBtns">
+          <button data-r="1M">1M</button>
+          <button data-r="3M">3M</button>
+          <button data-r="6M" class="active">6M</button>
+          <button data-r="1Y">1Y</button>
+          <button data-r="5Y">5Y</button>
+          <button data-r="ALL">全部</button>
+        </div>
+      </div>
+      <div class="stats" id="chartStats"></div>
+      <div class="chart-box">
+        <canvas id="chart"></canvas>
+        <div class="tooltip" id="tooltip"></div>
+      </div>
+    </div>
+
+    <div id="compareView" class="hidden">
+      <div class="cmp-add">
+        <select id="cmpSelect"></select>
+        <button id="cmpAdd">加入對比（最多 5 支）</button>
+        <span style="color:var(--muted);font-size:12px">各股以選定區間起點標準化為 0%，方便比較相對強弱</span>
+      </div>
+      <div class="cmp-chips" id="cmpChips"></div>
+      <div class="panel-head">
+        <div class="panel-title">多股對比（標準化漲跌 %）</div>
+        <div class="range-btns" id="rangeBtns2">
+          <button data-r="1M">1M</button>
+          <button data-r="3M">3M</button>
+          <button data-r="6M" class="active">6M</button>
+          <button data-r="1Y">1Y</button>
+          <button data-r="5Y">5Y</button>
+          <button data-r="ALL">全部</button>
+        </div>
+      </div>
+      <div class="chart-box">
+        <canvas id="chart2"></canvas>
+        <div class="tooltip" id="tooltip2"></div>
+      </div>
+    </div>
+  </div>
+
+  <footer>
+    資料來源：即時報價（股價／漲跌／PE／市值）來自 CNBC Quote API；歷史日線來自 stockanalysis.com（PDF 原始數據來源）。<br>
+    報價可能延遲約 15 分鐘，僅供參考，非投資建議。伺服器端已快取：報價 20 秒、歷史數據 10 分鐘，以降低對資料來源的請求量。
+  </footer>
+</div>
+
+<script>
+"use strict";
+const $ = (id) => document.getElementById(id);
+const state = {
+  quotes: [], prev: {}, sortKey: "rank", sortDir: 1,
+  intervalSec: 30, nextRefresh: 0,
+  selected: null, range: "6M",
+  history: {},          // ticker -> rows[]
+  tab: "single",
+  compare: [],          // tickers
+  hover: {},            // canvasId -> index
+};
+const RANGES = { "1M": 30, "3M": 91, "6M": 183, "1Y": 365, "5Y": 1826 };
+const CMP_COLORS = ["#4da3ff", "#22c55e", "#f59e0b", "#e879f9", "#2dd4bf"];
+
+/* ---------- 格式化工具 ---------- */
+function fmtPrice(v) { return v == null ? "—" : v.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+function fmtPct(v) { if (v == null) return "—"; const s = v >= 0 ? "+" : ""; return s + v.toFixed(2) + "%"; }
+function cls(v) { return v == null ? "flat" : v > 0 ? "up" : v < 0 ? "down" : "flat"; }
+function fmtCap(v) {
+  if (v == null) return "—";
+  if (v >= 1e12) return "$" + (v / 1e12).toFixed(2) + "T";
+  if (v >= 1e9) return "$" + (v / 1e9).toFixed(1) + "B";
+  if (v >= 1e6) return "$" + (v / 1e6).toFixed(1) + "M";
+  return "$" + v.toLocaleString("en-US");
+}
+function fmtVol(v) {
+  if (v == null) return "—";
+  if (v >= 1e9) return (v / 1e9).toFixed(2) + "B";
+  if (v >= 1e6) return (v / 1e6).toFixed(1) + "M";
+  if (v >= 1e3) return (v / 1e3).toFixed(1) + "K";
+  return String(v);
+}
+function fmtPe(v) {
+  if (v == null) return "—";
+  if (v < 0) return '<span class="neg-pe" title="公司處於虧損，PE 為負值">' + v.toFixed(1) + "（虧損）</span>";
+  return v.toFixed(1);
+}
+
+/* ---------- 摘要 ---------- */
+function renderSummary() {
+  const qs = state.quotes;
+  if (!qs.length) { $("summary").innerHTML = ""; return; }
+  const up = qs.filter(q => (q.changePct || 0) > 0).length;
+  const down = qs.filter(q => (q.changePct || 0) < 0).length;
+  const flat = qs.length - up - down;
+  const avg = qs.reduce((s, q) => s + (q.changePct || 0), 0) / qs.length;
+  const totalCap = qs.reduce((s, q) => s + (q.marketCap || 0), 0);
+  $("summary").innerHTML =
+    chip("上涨 / 下跌 / 持平", '<span class="up">' + up + '</span> / <span class="down">' + down + '</span> / <span class="flat">' + flat + '</span>') +
+    chip("平均漲跌", '<span class="' + cls(avg) + '">' + fmtPct(avg) + "</span>") +
+    chip("25 支總市值", totalCap ? fmtCap(totalCap) : "—") +
+    chip("報價時間", qs[0] && qs[0].quoteTime ? qs[0].quoteTime : "—");
+  function chip(k, v) { return '<div class="chip"><div class="k">' + k + '</div><div class="v">' + v + "</div></div>"; }
+}
+
+/* ---------- 表格 ---------- */
+function sortedQuotes() {
+  const k = state.sortKey, d = state.sortDir;
+  const arr = [...state.quotes];
+  arr.sort((a, b) => {
+    let va, vb;
+    if (k === "rank") { va = a.weight; vb = b.weight; }
+    else { va = a[k]; vb = b[k]; }
+    if (va == null && vb == null) return 0;
+    if (va == null) return 1;
+    if (vb == null) return -1;
+    if (typeof va === "string") return d * va.localeCompare(vb);
+    return d * (vb - va) * -1; // 數值預設由大到小
+  });
+  if (k !== "rank") { /* 數值排序：sortDir=1 代表由大到小 */ }
+  return arr;
+}
+function gaugeHtml(q) {
+  const lo = q.week52Low, hi = q.week52High, p = q.price;
+  if (lo == null || hi == null || p == null || hi <= lo) return "—";
+  const pct = Math.max(0, Math.min(100, (p - lo) / (hi - lo) * 100));
+  return '<div><div class="gauge"><div class="fill" style="width:100%"></div><div class="dot" style="left:' + pct.toFixed(1) + '%"></div></div>' +
+    '<div class="gauge-labels"><span>' + fmtPrice(lo) + "</span><span>" + fmtPrice(hi) + "</span></div></div>";
+}
+function renderTable() {
+  const tb = $("tbody");
+  tb.innerHTML = "";
+  for (const q of sortedQuotes()) {
+    const tr = document.createElement("tr");
+    tr.dataset.ticker = q.ticker;
+    if (q.ticker === state.selected) tr.classList.add("selected");
+    const prevPrice = state.prev[q.ticker];
+    const flash = prevPrice != null && q.price != null && q.price !== prevPrice
+      ? (q.price > prevPrice ? "flash-up" : "flash-down") : "";
+    tr.innerHTML =
+      "<td class='l' style='color:var(--muted)'>" + rankOf(q) + "</td>" +
+      "<td class='l ticker'>" + q.ticker + "</td>" +
+      "<td class='l'><div class='cname' title='" + esc(q.name) + "'>" + esc(q.name) + "</div></td>" +
+      "<td class='" + flash + "'><b>" + fmtPrice(q.price) + "</b></td>" +
+      "<td class='" + flash + " " + cls(q.change) + "'>" + (q.change == null ? "—" : (q.change > 0 ? "+" : "") + q.change.toFixed(2)) + "</td>" +
+      "<td class='" + flash + " " + cls(q.changePct) + "'><b>" + fmtPct(q.changePct) + "</b></td>" +
+      "<td>" + fmtPe(q.pe) + "</td>" +
+      "<td>" + fmtPe(q.forwardPe) + "</td>" +
+      "<td>" + fmtCap(q.marketCap) + "</td>" +
+      "<td class='l'>" + gaugeHtml(q) + "</td>" +
+      "<td>" + fmtVol(q.volume) + "</td>" +
+      "<td>" + (q.weight != null ? q.weight.toFixed(2) : "—") + "</td>";
+    tr.addEventListener("click", () => openSingle(q.ticker));
+    tb.appendChild(tr);
+  }
+}
+function rankOf(q) {
+  // 以權重排名（與 PDF 一致）
+  const sorted = [...state.quotes].sort((a, b) => b.weight - a.weight);
+  return sorted.indexOf(q) + 1;
+}
+function esc(s) { return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/'/g, "&#39;"); }
+
+/* ---------- 報價更新 ---------- */
+function showBanner(msg, kind) {
+  const b = $("banner");
+  b.textContent = msg;
+  b.className = "banner" + (kind === "error" ? " error" : "");
+  b.style.display = "block";
+}
+function hideBanner() { $("banner").style.display = "none"; }
+
+let fetchingQuotes = false;
+async function refreshQuotes() {
+  if (fetchingQuotes) return;
+  fetchingQuotes = true;
+  try {
+    const r = await fetch("/api/quotes");
+    const d = await r.json();
+    if (!d.ok) throw new Error(d.error || "伺服器回傳错误");
+    const prev = {};
+    for (const q of state.quotes) prev[q.ticker] = q.price;
+    state.prev = prev;
+    state.quotes = d.quotes;
+    hideBanner();
+    if (d.warning) showBanner(d.warning, "warn");
+    renderSummary();
+    renderTable();
+    if (state.tab === "single" && state.selected) updateChartTitle();
+  } catch (e) {
+    showBanner("無法更新報價：" + e.message + "（將自動重試）", "error");
+  } finally {
+    fetchingQuotes = false;
+    state.nextRefresh = Date.now() + state.intervalSec * 1000;
+  }
+}
+
+/* ---------- 計時器 ---------- */
+function tickClock() {
+  const left = Math.max(0, Math.ceil((state.nextRefresh - Date.now()) / 1000));
+  $("countdown").textContent = "下次更新：" + left + " 秒";
+  if (Date.now() >= state.nextRefresh) refreshQuotes();
+}
+$("interval").addEventListener("change", (e) => {
+  state.intervalSec = parseInt(e.target.value, 10);
+  state.nextRefresh = Date.now() + state.intervalSec * 1000;
+});
+$("btnRefresh").addEventListener("click", () => { state.nextRefresh = 0; refreshQuotes(); });
+
+/* ---------- 表頭排序 ---------- */
+document.querySelectorAll("th[data-k]").forEach(th => {
+  th.addEventListener("click", () => {
+    const k = th.dataset.k;
+    if (state.sortKey === k) state.sortDir *= -1;
+    else { state.sortKey = k; state.sortDir = 1; }
+    renderTable();
+  });
+});
+
+/* ---------- 歷史數據 ---------- */
+async function loadHistory(ticker) {
+  if (state.history[ticker]) return state.history[ticker];
+  const r = await fetch("/api/history/" + ticker);
+  const d = await r.json();
+  if (!d.ok) throw new Error(d.error || "歷史數據載入失敗");
+  state.history[ticker] = d.rows;
+  return d.rows;
+}
+function filterRows(rows, range) {
+  if (range === "ALL" || !rows.length) return rows;
+  const days = RANGES[range] || 183;
+  const last = new Date(rows[rows.length - 1].t + "T00:00:00");
+  const cutoff = new Date(last.getTime() - days * 86400000);
+  return rows.filter(r => new Date(r.t + "T00:00:00") >= cutoff);
+}
+
+/* ---------- 單股圖表 ---------- */
+function openSingle(ticker, instant) {
+  state.selected = ticker;
+  setTab("single");
+  renderTable();
+  updateChartTitle();
+  renderSingleChart();
+  $("chartPanel").scrollIntoView(instant ? { block: "start" } : { behavior: "smooth", block: "start" });
+  try { history.replaceState(null, "", "?stock=" + ticker); } catch (e) {}
+}
+function updateChartTitle() {
+  const q = state.quotes.find(x => x.ticker === state.selected);
+  if (!q) { $("chartTitle").textContent = "請點擊上方表格中的股票"; return; }
+  $("chartTitle").innerHTML = esc(q.ticker) + " · " + esc(q.name) +
+    ' <span class="px">' + fmtPrice(q.price) + ' USD <span class="' + cls(q.changePct) + '">' + fmtPct(q.changePct) + "</span></span>";
+}
+async function renderSingleChart() {
+  const t = state.selected;
+  if (!t) return;
+  const box = $("chartStats");
+  box.innerHTML = "載入歷史數據中…";
+  try {
+    const rows = await loadHistory(t);
+    const pts = filterRows(rows, state.range);
+    singleGeo = drawPriceChart($("chart"), $("tooltip"), pts, t);
+    box.innerHTML = statsHtml(pts);
+  } catch (e) {
+    box.innerHTML = '<span class="down">歷史數據載入失敗：' + esc(e.message) + "</span>";
+  }
+}
+function statsHtml(pts) {
+  if (!pts.length) return "";
+  const first = pts[0].c, last = pts[pts.length - 1].c;
+  const chg = (last / first - 1) * 100;
+  const hi = Math.max(...pts.map(p => p.h)), lo = Math.min(...pts.map(p => p.l));
+  const avgVol = pts.reduce((s, p) => s + (p.v || 0), 0) / pts.length;
+  return "<span>區間：" + pts[0].t + " ～ " + pts[pts.length - 1].t + "</span>" +
+    "<span>區間漲跌：<b class='" + cls(chg) + "'>" + fmtPct(chg) + "</b></span>" +
+    "<span>區間最高：<b>" + fmtPrice(hi) + "</b></span>" +
+    "<span>區間最低：<b>" + fmtPrice(lo) + "</b></span>" +
+    "<span>日均成交量：<b>" + fmtVol(avgVol) + "</b></span>";
+}
+
+/* 通用畫圖：series = [{name,color,points:[{t,v}]}] */
+function drawLineChart(canvas, tooltip, series, opts) {
+  const dpr = window.devicePixelRatio || 1;
+  const W = canvas.clientWidth, H = canvas.clientHeight;
+  canvas.width = W * dpr; canvas.height = H * dpr;
+  const ctx = canvas.getContext("2d");
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, W, H);
+  if (!series.length || !series[0].points.length) {
+    ctx.fillStyle = "#8fa0ba"; ctx.font = "14px sans-serif"; ctx.textAlign = "center";
+    ctx.fillText(opts.emptyText || "無數據", W / 2, H / 2);
+    return null;
+  }
+  const padL = 64, padR = 16, padT = 14, padB = 26;
+  const iw = W - padL - padR, ih = H - padT - padB;
+  let vmin = Infinity, vmax = -Infinity, nMax = 0;
+  for (const s of series) {
+    nMax = Math.max(nMax, s.points.length);
+    for (const p of s.points) { if (p.v < vmin) vmin = p.v; if (p.v > vmax) vmax = p.v; }
+  }
+  if (vmin === vmax) { vmin -= 1; vmax += 1; }
+  const span = vmax - vmin;
+  vmin -= span * 0.06; vmax += span * 0.06;
+  const X = i => padL + (nMax === 1 ? iw / 2 : i / (nMax - 1) * iw);
+  const Y = v => padT + (1 - (v - vmin) / (vmax - vmin)) * ih;
+
+  // 格線與 Y 軸標籤
+  ctx.textAlign = "right"; ctx.textBaseline = "middle"; ctx.font = "11px sans-serif";
+  const ticks = 5;
+  for (let i = 0; i <= ticks; i++) {
+    const v = vmin + (vmax - vmin) * i / ticks;
+    const y = Y(v);
+    ctx.strokeStyle = "rgba(143,160,186,.14)"; ctx.beginPath();
+    ctx.moveTo(padL, y); ctx.lineTo(W - padR, y); ctx.stroke();
+    ctx.fillStyle = "#8fa0ba";
+    ctx.fillText(opts.yFmt ? opts.yFmt(v) : v.toFixed(v >= 1000 ? 0 : 2), padL - 8, y);
+  }
+  // X 軸日期標籤
+  const dates = series[0].points.map(p => p.t);
+  ctx.textAlign = "center"; ctx.textBaseline = "top";
+  const xLabels = 6;
+  for (let i = 0; i < xLabels; i++) {
+    const idx = Math.round(i / (xLabels - 1) * (dates.length - 1));
+    ctx.fillStyle = "#8fa0ba";
+    ctx.fillText(dates[idx], X(idx), H - padB + 8);
+  }
+  // 0% 基準線（對比模式）
+  if (opts.zeroLine && vmin < 0 && vmax > 0) {
+    ctx.strokeStyle = "rgba(143,160,186,.4)"; ctx.setLineDash([4, 4]);
+    ctx.beginPath(); ctx.moveTo(padL, Y(0)); ctx.lineTo(W - padR, Y(0)); ctx.stroke();
+    ctx.setLineDash([]);
+  }
+  // 折線
+  const geoms = [];
+  for (const s of series) {
+    ctx.strokeStyle = s.color; ctx.lineWidth = 2; ctx.beginPath();
+    s.points.forEach((p, i) => { const x = X(i), y = Y(p.v); i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y); });
+    ctx.stroke();
+    geoms.push({ color: s.color, points: s.points });
+    // 面積填滿（單股模式）
+    if (opts.area && series.length === 1) {
+      const grad = ctx.createLinearGradient(0, padT, 0, H - padB);
+      grad.addColorStop(0, s.color + "44"); grad.addColorStop(1, s.color + "00");
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      s.points.forEach((p, i) => { const x = X(i), y = Y(p.v); i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y); });
+      ctx.lineTo(X(s.points.length - 1), H - padB); ctx.lineTo(X(0), H - padB); ctx.closePath();
+      ctx.fill();
+    }
+  }
+  // 最後一點圓點
+  if (series.length === 1) {
+    const lp = series[0].points[series[0].points.length - 1];
+    ctx.fillStyle = series[0].color;
+    ctx.beginPath(); ctx.arc(X(series[0].points.length - 1), Y(lp.v), 3.5, 0, Math.PI * 2); ctx.fill();
+  }
+  const geo = { padL, padR, padT, padB, iw, ih, X, Y, nMax, dates, series };
+  // hover 十字線
+  const hv = state.hover[canvas.id];
+  if (hv != null && hv < nMax) drawCrosshair(ctx, geo, hv, W, H);
+  return geo;
+}
+function drawCrosshair(ctx, geo, i, W, H) {
+  const x = geo.X(i);
+  ctx.strokeStyle = "rgba(230,237,247,.35)"; ctx.setLineDash([3, 3]);
+  ctx.beginPath(); ctx.moveTo(x, geo.padT); ctx.lineTo(x, H - geo.padB); ctx.stroke();
+  ctx.setLineDash([]);
+  for (const s of geo.series) {
+    if (i < s.points.length) {
+      ctx.fillStyle = s.color;
+      ctx.beginPath(); ctx.arc(x, geo.Y(s.points[i].v), 4, 0, Math.PI * 2); ctx.fill();
+    }
+  }
+}
+function attachHover(canvas, tooltip, getGeo) {
+  canvas.addEventListener("mousemove", (ev) => {
+    const geo = getGeo();
+    if (!geo || !geo.nMax) { tooltip.style.display = "none"; return; }
+    const rect = canvas.getBoundingClientRect();
+    const mx = ev.clientX - rect.left;
+    let i = Math.round((mx - geo.padL) / geo.iw * (geo.nMax - 1));
+    i = Math.max(0, Math.min(geo.nMax - 1, i));
+    state.hover[canvas.id] = i;
+    redrawHover();
+    // tooltip 內容
+    const lines = [geo.dates[i]];
+    for (const s of geo.series) {
+      if (i < s.points.length) {
+        const p = s.points[i];
+        const val = tooltip.dataset.mode === "pct"
+          ? (p.v >= 0 ? "+" : "") + p.v.toFixed(2) + "%"
+          : "$" + fmtPrice(p.v);
+        lines.push('<span style="color:' + s.color + '">●</span> ' + s.name + "：" + val);
+      }
+    }
+    tooltip.innerHTML = lines.join("<br>");
+    tooltip.style.display = "block";
+    const tw = tooltip.offsetWidth;
+    let lx = mx + 14;
+    if (lx + tw > rect.width - 8) lx = mx - tw - 14;
+    tooltip.style.left = lx + "px";
+    tooltip.style.top = "18px";
+  });
+  canvas.addEventListener("mouseleave", () => {
+    delete state.hover[canvas.id];
+    tooltip.style.display = "none";
+    redrawHover();
+  });
+}
+let singleGeo = null, cmpGeo = null;
+function redrawHover() {
+  if (state.tab === "single" && singleGeo) {
+    const t = state.selected;
+    const pts = filterRows(state.history[t] || [], state.range);
+    singleGeo = drawPriceChart($("chart"), $("tooltip"), pts, t);
+  } else if (state.tab === "compare") {
+    renderCompareChart(true);
+  }
+}
+function drawPriceChart(canvas, tooltip, rows, ticker) {
+  const series = [{ name: ticker, color: "#4da3ff",
+    points: rows.map(r => ({ t: r.t, v: r.c })) }];
+  tooltip.dataset.mode = "price";
+  return drawLineChart(canvas, tooltip, series, { area: true, yFmt: v => "$" + fmtPrice(v) });
+}
+
+/* ---------- 多股對比 ---------- */
+function setTab(tab) {
+  state.tab = tab;
+  $("tabSingle").classList.toggle("active", tab === "single");
+  $("tabCompare").classList.toggle("active", tab === "compare");
+  $("singleView").classList.toggle("hidden", tab !== "single");
+  $("compareView").classList.toggle("hidden", tab !== "compare");
+  if (tab === "compare") renderCompareChart();
+}
+$("tabSingle").addEventListener("click", () => setTab("single"));
+$("tabCompare").addEventListener("click", () => setTab("compare"));
+
+function renderCmpSelect() {
+  const sel = $("cmpSelect");
+  sel.innerHTML = state.quotes
+    .filter(q => !state.compare.includes(q.ticker))
+    .map(q => '<option value="' + q.ticker + '">' + q.ticker + " — " + esc(q.name) + "</option>")
+    .join("");
+}
+$("cmpAdd").addEventListener("click", () => {
+  const t = $("cmpSelect").value;
+  if (!t) return;
+  if (state.compare.length >= 5) { showBanner("最多比較 5 支股票", "warn"); return; }
+  state.compare.push(t);
+  renderCmpSelect(); renderCmpChips(); renderCompareChart();
+});
+function renderCmpChips() {
+  $("cmpChips").innerHTML = state.compare.map((t, i) =>
+    '<span class="cmp-chip"><span class="sw" style="background:' + CMP_COLORS[i] + '"></span>' + t +
+    '<button data-t="' + t + '" title="移除">✕</button></span>').join("");
+  $("cmpChips").querySelectorAll("button").forEach(b =>
+    b.addEventListener("click", () => {
+      state.compare = state.compare.filter(x => x !== b.dataset.t);
+      renderCmpSelect(); renderCmpChips(); renderCompareChart();
+    }));
+}
+async function renderCompareChart(hoverOnly) {
+  const canvas = $("chart2"), tooltip = $("tooltip2");
+  if (!state.compare.length) {
+    drawLineChart(canvas, tooltip, [], { emptyText: "請由上方選單加入要比較的股票（最多 5 支）" });
+    cmpGeo = null; return;
+  }
+  if (hoverOnly && cmpGeo) { // 僅重畫十字線：直接重繪即可
+    // 重新計算以下保持簡單
+  }
+  try {
+    const series = [];
+    for (let i = 0; i < state.compare.length; i++) {
+      const t = state.compare[i];
+      const rows = await loadHistory(t);
+      const pts = filterRows(rows, state.range);
+      if (!pts.length) continue;
+      const base = pts[0].c;
+      series.push({
+        name: t, color: CMP_COLORS[i],
+        points: pts.map(r => ({ t: r.t, v: (r.c / base - 1) * 100 })),
+      });
+    }
+    tooltip.dataset.mode = "pct";
+    cmpGeo = drawLineChart(canvas, tooltip, series, { zeroLine: true, yFmt: v => (v >= 0 ? "+" : "") + v.toFixed(1) + "%" });
+  } catch (e) {
+    drawLineChart(canvas, tooltip, [], { emptyText: "載入失敗：" + e.message });
+  }
+}
+
+/* ---------- 區間按鈕 ---------- */
+function bindRangeBtns(containerId, onPick) {
+  $(containerId).querySelectorAll("button").forEach(b => {
+    b.addEventListener("click", () => {
+      $(containerId).querySelectorAll("button").forEach(x => x.classList.remove("active"));
+      b.classList.add("active");
+      onPick(b.dataset.r);
+    });
+  });
+}
+bindRangeBtns("rangeBtns", r => { state.range = r; renderSingleChart(); });
+bindRangeBtns("rangeBtns2", r => { state.range = r; renderCompareChart(); });
+
+/* ---------- hover 綁定 ---------- */
+attachHover($("chart"), $("tooltip"), () => singleGeo);
+attachHover($("chart2"), $("tooltip2"), () => cmpGeo);
+window.addEventListener("resize", () => {
+  if (state.tab === "single" && state.selected) renderSingleChart();
+  else if (state.tab === "compare") renderCompareChart();
+});
+
+/* ---------- 啟動 ---------- */
+state.nextRefresh = Date.now() + state.intervalSec * 1000;
+renderCmpSelect();
+refreshQuotes().then(() => {
+  renderCmpSelect();
+  // 支援 ?stock=NVDA 直接開啟該股圖表（方便分享連結）
+  const p = (new URLSearchParams(location.search).get("stock") || "").toUpperCase();
+  if (p && state.quotes.some(q => q.ticker === p)) openSingle(p, true);
+});
+setInterval(tickClock, 1000);
+tickClock();
+</script>
+</body>
+</html>

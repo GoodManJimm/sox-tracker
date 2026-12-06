@@ -1,0 +1,16 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+
+# macOS
+.DS_Store
+
+# 編輯器
+.vscode/
+.idea/
+*.swp
+
+# 原始文件（地緣資料，非 App 一部分；如需保留請移除這三行）
+PHLX_SOX_Constituents.pdf
+PHLX_SOX_Constituents.docx
